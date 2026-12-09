@@ -163,7 +163,29 @@ section#tree {
 .chart-pan { transform-origin: 0 0; width: max-content; }
 .chart { min-width: 860px; padding: 18px 16px 10px; }
 .kin-board { overflow-x: auto; padding: 4px 0 12px; }
-.kin-board + .kin-board { border-top: 1px solid rgba(28, 25, 23, 0.08); margin-top: 8px; }
+.kin-one { position: relative; }
+.kin-one > ul > li { align-items: stretch; }
+.kin-parents {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+}
+.kin-one .kin-children::before,
+.kin-one .kin-children > li::before,
+.kin-one .kin-children > li::after { display: none; }
+.kin-one svg.kin-join {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.kin-one svg.kin-join path {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+}
 .chart ul { display: flex; justify-content: center; padding: 28px 0 0; margin: 0; position: relative; }
 .chart > ul { padding-top: 0; }
 .chart li {

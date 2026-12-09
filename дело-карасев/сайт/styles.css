@@ -400,7 +400,7 @@ section { padding: 42px 0; }
 .person:hover { border-color: rgba(28, 25, 23, 0.14); box-shadow: var(--shadow); }
 .person-head .back { font-size: 13px; font-weight: 650; text-decoration: none; }
 .person p { margin: 0.7em 0; }
-.facts { display: grid; grid-template-columns: 148px 1fr; gap: 8px 16px; margin: 16px 0 8px; }
+.facts { display: grid; grid-template-columns: 176px 1fr; gap: 8px 16px; margin: 16px 0 8px; }
 .facts dt { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding-top: 3px; }
 .facts dd { margin: 0; }
 .status {

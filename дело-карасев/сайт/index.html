@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Родословная семьи Карасевых</title>
-  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
   <header class="top">
@@ -132,11 +132,17 @@
 
   <div class="lightbox" role="dialog" aria-modal="true">
     <button type="button" data-close>Закрыть</button>
+    <div class="lightbox-zoom">
+      <button type="button" data-doc-zoom="0.25" aria-label="Увеличить снимок">+</button>
+      <button type="button" data-doc-zoom="reset" aria-label="Обычный размер">сброс</button>
+      <button type="button" data-doc-zoom="-0.25" aria-label="Уменьшить снимок">−</button>
+      <span data-doc-zoom-readout>100%</span>
+    </div>
     <figure>
-      <img alt="">
+      <div class="lightbox-stage"><img alt="" draggable="false"></div>
       <figcaption></figcaption>
     </figure>
   </div>
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>

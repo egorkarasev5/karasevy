@@ -1,8 +1,44 @@
 const lightbox = document.querySelector(".lightbox");
+const lightboxStage = lightbox.querySelector(".lightbox-stage");
 const lightboxImg = lightbox.querySelector("img");
 const lightboxCap = lightbox.querySelector("figcaption");
+const docZoomReadout = lightbox.querySelector("[data-doc-zoom-readout]");
+let docScale = 1;
+let docX = 0;
+let docY = 0;
+const docPointers = new Map();
+
+function applyDocZoom() {
+  lightboxImg.style.transform = `translate(${docX}px, ${docY}px) scale(${docScale})`;
+  docZoomReadout.textContent = `${Math.round(docScale * 100)}%`;
+  lightboxStage.classList.toggle("is-zoomed", docScale > 1.01);
+}
+
+function resetDocZoom() {
+  docScale = 1;
+  docX = 0;
+  docY = 0;
+  applyDocZoom();
+}
+
+function setDocZoom(next, px, py) {
+  const clamped = Math.min(8, Math.max(1, next));
+  const rect = lightboxStage.getBoundingClientRect();
+  const ox = px - rect.left - rect.width / 2;
+  const oy = py - rect.top - rect.height / 2;
+  const ratio = clamped / docScale;
+  docX = ox - (ox - docX) * ratio;
+  docY = oy - (oy - docY) * ratio;
+  docScale = clamped;
+  if (docScale === 1) {
+    docX = 0;
+    docY = 0;
+  }
+  applyDocZoom();
+}
 
 function openDoc(href, caption) {
+  resetDocZoom();
   lightboxImg.src = href;
   lightboxImg.alt = caption;
   lightboxCap.textContent = caption;
@@ -12,7 +48,86 @@ function openDoc(href, caption) {
 function closeDoc() {
   lightbox.classList.remove("open");
   lightboxImg.src = "";
+  resetDocZoom();
 }
+
+lightbox.querySelectorAll("[data-doc-zoom]").forEach((button) => {
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const rect = lightboxStage.getBoundingClientRect();
+    if (button.dataset.docZoom === "reset") {
+      resetDocZoom();
+      return;
+    }
+    setDocZoom(docScale + Number(button.dataset.docZoom), rect.left + rect.width / 2, rect.top + rect.height / 2);
+  });
+});
+
+lightboxStage.addEventListener("wheel", (event) => {
+  event.preventDefault();
+  const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
+  setDocZoom(docScale * factor, event.clientX, event.clientY);
+}, { passive: false });
+
+lightboxStage.addEventListener("dblclick", (event) => {
+  if (docScale > 1.01) resetDocZoom();
+  else setDocZoom(2, event.clientX, event.clientY);
+});
+
+function pinchDistance() {
+  const pts = [...docPointers.values()];
+  return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+}
+
+lightboxStage.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0) return;
+  docPointers.set(event.pointerId, {
+    x: event.clientX,
+    y: event.clientY,
+    x0: event.clientX,
+    y0: event.clientY,
+    ox: docX,
+    oy: docY,
+    scale: docScale,
+  });
+  try { lightboxStage.setPointerCapture(event.pointerId); } catch (error) { /* optional */ }
+  if (docPointers.size === 2) {
+    const origin = [...docPointers.values()][0];
+    origin.dist = pinchDistance();
+    origin.scale = docScale;
+  } else if (docScale > 1.01) {
+    lightboxStage.classList.add("is-panning");
+  }
+});
+
+lightboxStage.addEventListener("pointermove", (event) => {
+  const start = docPointers.get(event.pointerId);
+  if (!start) return;
+  start.x = event.clientX;
+  start.y = event.clientY;
+  if (docPointers.size >= 2) {
+    const origin = [...docPointers.values()][0];
+    if (!origin.dist) return;
+    const rect = lightboxStage.getBoundingClientRect();
+    setDocZoom(origin.scale * (pinchDistance() / origin.dist), rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return;
+  }
+  if (docScale <= 1.01) return;
+  docX = start.ox + event.clientX - start.x0;
+  docY = start.oy + event.clientY - start.y0;
+  applyDocZoom();
+});
+
+function endDocPointer(event) {
+  docPointers.delete(event.pointerId);
+  if (docPointers.size < 2) {
+    docPointers.forEach((point) => { point.dist = 0; });
+  }
+  if (docPointers.size === 0) lightboxStage.classList.remove("is-panning");
+}
+
+lightboxStage.addEventListener("pointerup", endDocPointer);
+lightboxStage.addEventListener("pointercancel", endDocPointer);
 
 document.addEventListener("click", (event) => {
   const doc = event.target.closest("a.doc");

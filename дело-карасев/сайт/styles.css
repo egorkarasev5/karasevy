@@ -186,6 +186,17 @@ section#tree {
   stroke: var(--line-strong);
   stroke-width: 1.5;
 }
+.kin-marriages { display: flex; align-items: stretch; gap: 10px; }
+.kin-broods {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 28px;
+  width: 100%;
+}
+.kin-one .kin-broods > .brood::before,
+.kin-one .kin-broods > .brood > li::before,
+.kin-one .kin-broods > .brood > li::after { display: none; }
 .chart ul { display: flex; justify-content: center; padding: 28px 0 0; margin: 0; position: relative; }
 .chart > ul { padding-top: 0; }
 .chart li {

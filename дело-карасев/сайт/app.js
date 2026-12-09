@@ -194,22 +194,48 @@ viewport.addEventListener("scroll", () => {
 
 viewport.addEventListener("selectstart", (event) => event.preventDefault());
 
+function wheelDistance(event) {
+  let dx = event.deltaX;
+  let dy = event.deltaY;
+  if (event.deltaMode === 1) {
+    dx *= 16;
+    dy *= 16;
+  } else if (event.deltaMode === 2) {
+    dx *= window.innerWidth;
+    dy *= window.innerHeight;
+  }
+  return { dx, dy };
+}
+
+viewport.addEventListener("wheel", (event) => {
+  if (event.ctrlKey) return;
+  const { dx, dy } = wheelDistance(event);
+  window.scrollBy({ left: dx, top: dy, behavior: "instant" });
+  event.preventDefault();
+}, { passive: false });
+
 viewport.addEventListener("touchmove", (event) => {
   if (viewport.classList.contains("is-panning")) event.preventDefault();
 }, { passive: false });
 
 viewport.addEventListener("pointerdown", (event) => {
   if (event.button !== 0 || event.target.closest(".zoom-bar")) return;
-  event.preventDefault();
+  if (event.pointerType !== "touch") event.preventDefault();
   moved = false;
   window.getSelection()?.removeAllRanges();
   viewport.classList.add("is-panning");
-  viewport.setPointerCapture(event.pointerId);
   const startX = event.clientX;
   const startY = event.clientY;
   const originX = x;
   const originY = y;
+  const pointerId = event.pointerId;
+  try {
+    viewport.setPointerCapture(pointerId);
+  } catch (error) {
+    /* capture is optional; move and up are on window */
+  }
   function move(moveEvent) {
+    if (moveEvent.pointerId !== pointerId) return;
     const dx = moveEvent.clientX - startX;
     const dy = moveEvent.clientY - startY;
     if (Math.abs(dx) + Math.abs(dy) <= 4) return;
@@ -220,6 +246,7 @@ viewport.addEventListener("pointerdown", (event) => {
     applyView();
   }
   function up(upEvent) {
+    if (upEvent.pointerId !== pointerId) return;
     const dx = upEvent.clientX - startX;
     const dy = upEvent.clientY - startY;
     if (!moved && Math.abs(dx) + Math.abs(dy) > 4) {
@@ -229,9 +256,9 @@ viewport.addEventListener("pointerdown", (event) => {
       applyView();
     }
     viewport.classList.remove("is-panning");
-    viewport.removeEventListener("pointermove", move);
-    viewport.removeEventListener("pointerup", up);
-    viewport.removeEventListener("pointercancel", up);
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", up);
     suppressClick = moved;
     if (moved) return;
     const link = event.target.closest("a.card");
@@ -240,9 +267,9 @@ viewport.addEventListener("pointerdown", (event) => {
     person.scrollIntoView({ behavior: "smooth", block: "start" });
     history.pushState(null, "", link.getAttribute("href"));
   }
-  viewport.addEventListener("pointermove", move);
-  viewport.addEventListener("pointerup", up);
-  viewport.addEventListener("pointercancel", up);
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", up);
 }, { passive: false });
 
 viewport.addEventListener("click", (event) => {
